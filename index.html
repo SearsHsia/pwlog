@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ece8e1">
+<title>接案紀錄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 冷靜、俐落，像一張專業的工時單
+   IDEA: 遊戲記分板 × 打卡鐘 — 大字計時、清楚的金額
+   PICTURE: 打卡頁的大計時器就是主畫面；報表用橫向長條
+   COLOUR and TYPE: 莫蘭迪灰米底、暖黃主按鈕、Noto Sans TC + 等寬數字
+   LAYOUT: 手機優先，底部分頁列，單欄卡片，寬螢幕置中 720px */
+:root{color-scheme:light dark;
+--bg:light-dark(#ece8e1,#2a2825);--card:light-dark(#f7f5f0,#34312d);--line:light-dark(#dbd4c9,#45413b);
+--ink:light-dark(#3d3934,#ebe5da);--mute:light-dark(#857e74,#a39b8f);
+--acc:#fcdd6e;--acc-on:#3b2f17;--acc-ink:light-dark(#8a6624,#e6c98d);--acc2:light-dark(#f2e6c9,#4a4031);
+--rose:light-dark(#a8665e,#d29a92);--ok:light-dark(#5f7d62,#9cb89b);--warn:light-dark(#9a7232,#d9b672)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) max(4vw,16px) 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+header h1{font-size:20px;margin:0;font-weight:900;flex:1}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mute)}.dot.dirty{background:var(--warn)}.dot.clean{background:var(--ok)}
+main{max-width:720px;margin:0 auto;padding:16px max(4vw,16px)}
+h2{font-size:28px;line-height:1.1;margin:8px 0 14px;font-weight:900}
+h3{font-size:17px;margin:0 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.mute{color:var(--mute);font-size:14px}
+.tag{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;background:var(--acc2);color:var(--acc-ink);white-space:nowrap}
+.tag.ok{background:transparent;border:1px solid var(--ok);color:var(--ok)}
+.tag.warn{background:transparent;border:1px solid var(--warn);color:var(--warn)}
+button,.btn{font:inherit;font-size:16px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border:2px solid #fff;color:var(--acc-on);font-weight:700;box-shadow:0 1px 3px rgba(61,57,52,.18)}
+button.pri:active{filter:brightness(.94)}
+button.ghost{background:transparent}
+button.danger{color:var(--rose);border-color:var(--rose)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc-ink);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:80px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;background:transparent}
+.seg button.on{background:var(--ink);color:var(--bg);font-weight:700}
+.switch{display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--ink);font-size:16px}
+.switch input{width:22px;min-height:22px;height:22px;accent-color:var(--acc-ink)}
+nav{position:fixed;left:max(12px,calc(50% - 360px));right:max(12px,calc(50% - 360px));bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px;box-shadow:0 6px 20px rgba(40,35,28,.12)}
+nav button{border:0;border-radius:999px;background:transparent;min-height:62px;font-size:14px;font-weight:500;padding:0 2px;white-space:nowrap;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--acc-ink);font-weight:700;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+/* clock */
+.clock{text-align:center;padding:28px 16px}
+.timer{font-size:clamp(52px,16vw,88px);font-weight:900;line-height:1;letter-spacing:-.02em}
+.clock .amt{font-size:22px;margin-top:8px}
+.bigbtn{min-height:64px;font-size:20px;width:100%;margin-top:18px;border-radius:16px}
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .h{text-align:center;font-size:13px;color:var(--mute);padding:4px 0}
+.cal .d{min-height:58px;border-radius:10px;padding:4px;background:var(--card);border:1px solid var(--line);font-size:14px;text-align:left;display:flex;flex-direction:column;gap:2px;cursor:pointer}
+.cal .d.out{opacity:.35}.cal .d.today{border-color:var(--acc);border-width:2px}.cal .d.sel{outline:2px solid var(--ink)}
+.cal .bar{height:5px;border-radius:3px}
+.cal .d small{font-size:11px;color:var(--mute)}
+.ev{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.ev:first-child{border-top:0}
+.ev .t{font-weight:700;width:5.2em;flex:none}
+.sw{width:12px;height:12px;border-radius:4px;flex:none;margin-top:6px}
+/* report */
+.hero{font-size:clamp(40px,11vw,60px);font-weight:900;line-height:1.05}
+.meter{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0}
+.meter i{display:block;height:100%;border-radius:6px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
+td.r,th.r{text-align:right}
+/* sheet */
+.ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}
+.ov.show{display:flex}
+.sheet{background:var(--card);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px max(4vw,16px) calc(18px + env(safe-area-inset-bottom))}
+.sheet .acts{display:flex;gap:10px;margin-top:18px;position:sticky;bottom:0;background:var(--card);padding-top:10px}
+.sheet .acts button{flex:1}
+canvas.sig{width:100%;height:170px;background:light-dark(#fff,#f4f2ee);border:1px dashed var(--mute);border-radius:12px;touch-action:none;display:block}
+img.sig{height:48px;background:#fff;border-radius:6px;border:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1}
+.empty{text-align:center;padding:30px 10px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">打卡</h1><span class="dot" id="syncDot" title="同步狀態"></span><span class="mute" id="syncTxt"></span></header>
+<main id="view"></main>
+<nav id="nav">
+  <button data-v="clock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>打卡</button>
+  <button data-v="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>行事曆</button>
+  <button data-v="cases"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3"/></svg>案件</button>
+  <button data-v="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>報表</button>
+  <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>設定</button>
+</nav>
+<div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ===== CORE-START (純計算邏輯，可單獨測試) ===== */
+const Core = {
+  pad: n => String(n).padStart(2, '0'),
+  localISO(d) { return `${d.getFullYear()}-${Core.pad(d.getMonth()+1)}-${Core.pad(d.getDate())}T${Core.pad(d.getHours())}:${Core.pad(d.getMinutes())}`; },
+  dateStr(d) { return Core.localISO(d).slice(0, 10); },
+  rawMinutes(s) {
+    if (!s.start || !s.end) return 0;
+    const m = (new Date(s.end) - new Date(s.start)) / 60000 - (+s.breakMin || 0);
+    return Math.max(0, Math.round(m));
+  },
+  roundMinutes(min, unit, mode) {
+    unit = +unit || 1;
+    if (unit <= 1) return min;
+    const f = mode === 'ceil' ? Math.ceil : mode === 'floor' ? Math.floor : Math.round;
+    return f(min / unit) * unit;
+  },
+  billMinutes(s, c) { return Core.roundMinutes(Core.rawMinutes(s), c && c.roundUnit, c && c.roundMode); },
+  inTrial(c, date) { return !!(c && c.payType === 'hourly' && c.trialOn && c.trialUntil && date <= c.trialUntil); },
+  rateFor(c, date) {
+    if (!c || c.payType !== 'hourly') return 0;
+    return Core.inTrial(c, date) ? (+c.trialRate || 0) : (+c.rate || 0);
+  },
+  amount(s, c) {
+    if (!c) return 0;
+    if (c.payType === 'piece') return Math.round((+s.qty || 0) * (+c.pieceRate || 0));
+    return Math.round(Core.billMinutes(s, c) / 60 * Core.rateFor(c, (s.start || '').slice(0, 10)));
+  },
+  isoWeek(date) {
+    const d = new Date(date + 'T00:00'); const day = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() - day + 3);
+    const y = d.getFullYear(); const f = new Date(y, 0, 4);
+    const w = 1 + Math.round(((d - f) / 864e5 - 3 + ((f.getDay() + 6) % 7)) / 7);
+    return `${y}-W${Core.pad(w)}`;
+  },
+  periodKey(date, period) {
+    if (period === 'week') return Core.isoWeek(date);
+    if (period === 'month') return date.slice(0, 7);
+    if (period === 'year') return date.slice(0, 4);
+    return date;
+  },
+  addDays(date, n) { const d = new Date(date + 'T00:00'); d.setDate(d.getDate() + n); return Core.dateStr(d); },
+  addMonths(date, n) {
+    const [y, m, dd] = date.split('-').map(Number);
+    const last = new Date(y, m - 1 + n + 1, 0).getDate();
+    return Core.dateStr(new Date(y, m - 1 + n, Math.min(dd, last)));
+  },
+  repeatDates(date, rep, count) {
+    count = Math.max(1, Math.min(+count || 1, 366));
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      if (rep === 'daily') out.push(Core.addDays(date, i));
+      else if (rep === 'weekly') out.push(Core.addDays(date, i * 7));
+      else if (rep === 'monthly') out.push(Core.addMonths(date, i));
+      else { out.push(date); break; }
+    }
+    return out;
+  },
+  summarize(st, from, to) {
+    const by = {}; let total = 0;
+    for (const s of st.sessions) {
+      if (!s.end) continue;
+      const d = s.start.slice(0, 10);
+      if ((from && d < from) || (to && d > to)) continue;
+      const c = st.cases.find(x => x.id === s.caseId);
+      if (!c) continue;
+      const a = Core.amount(s, c);
+      const r = by[c.id] || (by[c.id] = { c, n: 0, min: 0, qty: 0, amt: 0, unsigned: 0, periods: {} });
+      r.n++; r.min += Core.billMinutes(s, c); r.qty += (+s.qty || 0); r.amt += a; if (!s.sig) r.unsigned++;
+      const k = Core.periodKey(d, c.period || 'day');
+      r.periods[k] = (r.periods[k] || 0) + a;
+      total += a;
+    }
+    return { total, rows: Object.values(by).sort((a, b) => b.amt - a.amt) };
+  },
+  merge(local, remote) {
+    const del = new Set([...(local.deleted || []), ...(remote.deleted || [])]);
+    const out = { v: 1, deleted: [...del] };
+    for (const k of ['cases', 'events', 'sessions']) {
+      const m = new Map();
+      for (const it of [...(remote[k] || []), ...(local[k] || [])]) {
+        const o = m.get(it.id);
+        if (!o || (it.u || 0) >= (o.u || 0)) m.set(it.id, it);
+      }
+      out[k] = [...m.values()].filter(x => !del.has(x.id));
+    }
+    return out;
+  },
+  csvCell(v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; },
+  toCSV(rows) { return '﻿' + rows.map(r => r.map(Core.csvCell).join(',')).join('\n'); },
+  b64enc(str) { const b = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); },
+  b64dec(b64) { const s = atob(b64.replace(/\s/g, '')); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new TextDecoder().decode(b); }
+};
+/* ===== CORE-END ===== */
+if (typeof window === 'undefined' || window.__CORE_ONLY__) { if (typeof globalThis !== 'undefined') globalThis.Core = Core; }
+else {
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const money = n => 'NT$' + Math.round(n || 0).toLocaleString('zh-TW');
+const hm = min => `${Math.floor(min / 60)}h${Core.pad(min % 60)}m`;
+const COLORS = ['#c09a8f', '#8fa3b2', '#9aab92', '#c8a96a', '#a898ad', '#86a5a0', '#b98d74', '#9b958b']; // 莫蘭迪色
+const PERIOD = { day: '天', week: '週', month: '月', year: '年' };
+const KEY = 'pwlog.v1', GHKEY = 'pwlog.gh';
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast('儲存失敗：瀏覽器空間不足或被封鎖'); return false; } }
+};
+let S = Object.assign({ v: 1, cases: [], events: [], sessions: [], deleted: [], running: null, dirty: false, syncedAt: null }, store.get(KEY, {}));
+let GH = Object.assign({ owner: '', repo: '', branch: 'main', path: 'data/records.json', token: '' }, store.get(GHKEY, {}));
+let view = 'clock', calMonth = Core.dateStr(new Date()).slice(0, 7), calSel = Core.dateStr(new Date()), rptRange = 'month', rptFrom = '', rptTo = '';
+
+function save(markDirty = true) { if (markDirty) S.dirty = true; store.set(KEY, S); syncBadge(); }
+function upsert(col, obj) { obj.u = Date.now(); const i = S[col].findIndex(x => x.id === obj.id); if (i >= 0) S[col][i] = obj; else S[col].push(obj); save(); }
+function remove(col, id) { S[col] = S[col].filter(x => x.id !== id); S.deleted.push(id); save(); }
+const caseOf = id => S.cases.find(c => c.id === id);
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2600); }
+function syncBadge() {
+  $('#syncDot').className = 'dot ' + (S.dirty ? 'dirty' : S.syncedAt ? 'clean' : '');
+  $('#syncTxt').textContent = S.dirty ? '未同步' : S.syncedAt ? '已同步' : '';
+}
+function openSheet(html, onMount) { $('#sheet').innerHTML = html; $('#ov').classList.add('show'); $('#sheet').scrollTop = 0; onMount && onMount($('#sheet')); }
+function closeSheet() { $('#ov').classList.remove('show'); $('#sheet').innerHTML = ''; }
+function confirmBox(msg, okText = '確定') {
+  return new Promise(res => openSheet(`<h3>${esc(msg)}</h3><div class="acts"><button id="cNo">取消</button><button class="pri" id="cOk">${esc(okText)}</button></div>`, el => {
+    el.querySelector('#cNo').onclick = () => { closeSheet(); res(false); };
+    el.querySelector('#cOk').onclick = () => { closeSheet(); res(true); };
+  }));
+}
+$('#ov').addEventListener('click', e => { if (e.target.id === 'ov') closeSheet(); });
+const caseOptions = sel => S.cases.filter(c => !c.archived || c.id === sel).map(c => `<option value="${esc(c.id)}" ${c.id === sel ? 'selected' : ''}>${esc(c.title)}</option>`).join('');
+const payText = c => c.payType === 'piece' ? `按件 ${money(c.pieceRate)}／件` : `時薪 ${money(c.rate)}` + (c.trialOn ? `（試用 ${money(c.trialRate)} 至 ${esc(c.trialUntil || '—')}）` : '');
+
+/* ---------- 打卡 ---------- */
+function vClock() {
+  const r = S.running, c = r && caseOf(r.caseId);
+  const recent = [...S.sessions].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 30);
+  return `
+  <div class="card clock">
+    ${r ? `<div class="tag">${esc(c ? c.title : '案件已刪除')}</div>
+      <div class="timer num" id="tmr">00:00:00</div>
+      <div class="amt num mute" id="tmrAmt"></div>
+      <div class="mute">開始 ${esc(r.start.replace('T', ' '))}</div>
+      <button class="pri bigbtn" id="stopBtn">結束打卡</button>`
+    : S.cases.length ? `<label for="ckCase" style="text-align:left">選擇案件</label><select id="ckCase">${caseOptions(S.lastCase)}</select>
+      <div class="timer num" style="opacity:.25;margin-top:18px">00:00:00</div>
+      <button class="pri bigbtn" id="startBtn">開始打卡</button>`
+    : `<div class="empty">還沒有案件。先建立一個案件，才能開始打卡。<br><br><button class="pri" id="goCase">建立案件</button></div>`}
+  </div>
+  <div class="row" style="margin:18px 0 8px"><h3 class="grow">打卡紀錄</h3><button id="manualBtn" ${S.cases.length ? '' : 'disabled'}>＋ 補登</button></div>
+  ${recent.length ? recent.map(sessRow).join('') : '<div class="empty">尚無紀錄</div>'}`;
+}
+function sessRow(s) {
+  const c = caseOf(s.caseId);
+  const done = !!s.end;
+  return `<div class="card" data-sess="${esc(s.id)}" style="cursor:pointer">
+    <div class="row"><span class="sw" style="background:${esc(c?.color || '#888')};margin:0"></span><b class="grow">${esc(c?.title || '（已刪除案件）')}</b><b class="num">${done && c ? money(Core.amount(s, c)) : '進行中'}</b></div>
+    <div class="row mute" style="margin-top:4px"><span class="num">${esc(s.start.replace('T', ' '))} → ${esc((s.end || '').slice(11) || '…')}</span>
+    ${c && c.payType === 'piece' ? `<span class="num">${esc(s.qty || 0)} 件</span>` : done ? `<span class="num">${hm(Core.billMinutes(s, c))}</span>` : ''}
+    ${c && Core.inTrial(c, s.start.slice(0, 10)) ? '<span class="tag">試用期</span>' : ''}
+    <span class="grow"></span>${s.sig ? `<span class="tag ok">已簽 ${esc(s.signer || '')}</span>` : done ? '<span class="tag warn">待簽名</span>' : ''}</div></div>`;
+}
+function bindClock() {
+  $('#goCase') && ($('#goCase').onclick = () => go('cases', () => caseForm()));
+  $('#startBtn') && ($('#startBtn').onclick = () => startClock($('#ckCase').value));
+  $('#stopBtn') && ($('#stopBtn').onclick = stopClock);
+  $('#manualBtn').onclick = () => sessForm({ id: uid(), caseId: S.lastCase || S.cases[0]?.id, start: Core.dateStr(new Date()) + 'T10:00', end: Core.dateStr(new Date()) + 'T12:00', breakMin: 0, qty: 1 });
+  document.querySelectorAll('[data-sess]').forEach(el => el.onclick = () => {
+    const s = S.sessions.find(x => x.id === el.dataset.sess); if (s && s.end) sessForm({ ...s });
+  });
+  tick();
+}
+function startClock(caseId, eventId) {
+  if (S.running) { toast('已有進行中的打卡'); return; }
+  S.running = { id: uid(), caseId, eventId: eventId || null, start: Core.localISO(new Date()) };
+  S.lastCase = caseId; save(false); go('clock');
+}
+function stopClock() {
+  const r = S.running; if (!r) return;
+  const s = { ...r, end: Core.localISO(new Date()), breakMin: 0, qty: 1 };
+  if (s.end <= s.start) s.end = Core.localISO(new Date(new Date(s.start).getTime() + 60000));
+  S.running = null; upsert('sessions', s); render();
+  sessForm({ ...s }, true);
+}
+let tmrHandle;
+function tick() {
+  clearInterval(tmrHandle);
+  if (!S.running || !$('#tmr')) return;
+  const f = () => {
+    const el = $('#tmr'); if (!el) return clearInterval(tmrHandle);
+    const sec = Math.max(0, Math.floor((Date.now() - new Date(S.running.start)) / 1000));
+    el.textContent = `${Core.pad(Math.floor(sec / 3600))}:${Core.pad(Math.floor(sec / 60) % 60)}:${Core.pad(sec % 60)}`;
+    const c = caseOf(S.running.caseId);
+    if (c && c.payType === 'hourly') $('#tmrAmt').textContent = '目前約 ' + money(Core.amount({ start: S.running.start, end: Core.localISO(new Date()) }, c));
+  };
+  f(); tmrHandle = setInterval(f, 1000);
+}
+function sessForm(s, justStopped) {
+  const isNew = !S.sessions.some(x => x.id === s.id);
+  const c0 = caseOf(s.caseId);
+  openSheet(`<h3>${justStopped ? '打卡完成 — 請確認並簽名' : isNew ? '補登打卡' : '編輯打卡紀錄'}</h3>
+    <label for="fCase">案件</label><select id="fCase">${caseOptions(s.caseId)}</select>
+    <label for="fStart">開始</label><input id="fStart" type="datetime-local" value="${esc(s.start)}">
+    <label for="fEnd">結束</label><input id="fEnd" type="datetime-local" value="${esc(s.end)}">
+    <div class="two"><div id="wBreak"><label for="fBreak">休息（分鐘）</label><input id="fBreak" type="number" min="0" inputmode="numeric" value="${esc(s.breakMin || 0)}"></div>
+    <div id="wQty"><label for="fQty">件數</label><input id="fQty" type="number" min="0" step="1" inputmode="numeric" value="${esc(s.qty ?? 1)}"></div></div>
+    <label for="fNote">備註</label><input id="fNote" value="${esc(s.note || '')}" placeholder="例如：完成 3 件、語音陪聊">
+    <div class="card" style="margin-top:14px;background:var(--bg)"><div class="row"><span class="grow mute" id="fCalc"></span><b class="num" id="fAmt"></b></div></div>
+    <h3 style="margin-top:16px">雇主確認簽名</h3>
+    ${s.sig ? `<div class="row"><img class="sig" src="${esc(s.sig)}" alt="簽名"><span class="mute grow">${esc(s.signer || '')}　${esc((s.signedAt || '').replace('T', ' '))}</span><button id="reSign" class="ghost">重新簽名</button></div>` : ''}
+    <div id="sigWrap" style="${s.sig ? 'display:none' : ''}">
+      <label for="fSigner">簽名人</label><input id="fSigner" value="${esc(s.signer || c0?.employer || '')}">
+      <canvas class="sig" id="sigPad" aria-label="簽名板"></canvas>
+      <div class="row" style="margin-top:6px"><span class="mute grow">請雇主在框內簽名；可稍後再簽</span><button class="ghost" id="sigClr">清除</button></div>
+    </div>
+    <div class="acts">${isNew ? '' : '<button class="danger" id="fDel">刪除</button>'}<button id="fCancel">${justStopped ? '稍後簽名' : '取消'}</button><button class="pri" id="fSave">儲存</button></div>`, el => {
+    const pad = sigPad(el.querySelector('#sigPad'));
+    const read = () => ({ ...s, caseId: el.querySelector('#fCase').value, start: el.querySelector('#fStart').value, end: el.querySelector('#fEnd').value, breakMin: +el.querySelector('#fBreak').value || 0, qty: +el.querySelector('#fQty').value || 0, note: el.querySelector('#fNote').value.trim() });
+    const calc = () => {
+      const x = read(), c = caseOf(x.caseId);
+      el.querySelector('#wBreak').style.display = c?.payType === 'piece' ? 'none' : '';
+      el.querySelector('#wQty').style.display = c?.payType === 'piece' ? '' : 'none';
+      if (!c) return;
+      el.querySelector('#fAmt').textContent = money(Core.amount(x, c));
+      el.querySelector('#fCalc').textContent = c.payType === 'piece' ? `${x.qty} 件 × ${money(c.pieceRate)}` : `計費 ${hm(Core.billMinutes(x, c))} × ${money(Core.rateFor(c, x.start.slice(0, 10)))}/h${Core.inTrial(c, x.start.slice(0, 10)) ? '（試用期）' : ''}`;
+    };
+    el.querySelectorAll('input,select').forEach(i => i.addEventListener('input', calc)); calc();
+    el.querySelector('#sigClr').onclick = () => pad.clear();
+    el.querySelector('#reSign') && (el.querySelector('#reSign').onclick = () => { el.querySelector('#sigWrap').style.display = ''; el.querySelector('#reSign').parentElement.style.display = 'none'; pad.fit(); });
+    el.querySelector('#fCancel').onclick = closeSheet;
+    el.querySelector('#fDel') && (el.querySelector('#fDel').onclick = async () => { if (await confirmBox('刪除這筆打卡紀錄？', '刪除')) { remove('sessions', s.id); render(); toast('已刪除'); } });
+    el.querySelector('#fSave').onclick = () => {
+      const x = read();
+      if (!x.caseId) return toast('請選擇案件');
+      if (!x.start || !x.end || x.end <= x.start) return toast('結束時間需晚於開始時間');
+      if (!pad.empty()) { x.sig = pad.data(); x.signer = el.querySelector('#fSigner').value.trim(); x.signedAt = Core.localISO(new Date()); }
+      S.lastCase = x.caseId; upsert('sessions', x); closeSheet(); render(); toast(x.sig ? '已儲存並簽名' : '已儲存');
+    };
+  });
+}
+function sigPad(cv) {
+  let ctx, drawing = false, has = false;
+  const fit = () => { const r = cv.getBoundingClientRect(); if (!r.width) return; const dpr = window.devicePixelRatio || 1; cv.width = r.width * dpr; cv.height = r.height * dpr; ctx = cv.getContext('2d'); ctx.scale(dpr, dpr); ctx.lineWidth = 2.4; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = '#111'; has = false; };
+  requestAnimationFrame(fit);
+  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener('pointerdown', e => { if (!ctx) fit(); drawing = true; cv.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.moveTo(...pos(e)); });
+  cv.addEventListener('pointermove', e => { if (!drawing) return; ctx.lineTo(...pos(e)); ctx.stroke(); has = true; });
+  const up = () => drawing = false; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  return {
+    fit, empty: () => !has, clear: () => { if (ctx) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.restore(); } has = false; },
+    data() { // 縮小存檔，避免 JSON 過大
+      const o = document.createElement('canvas'); o.width = 360; o.height = Math.round(360 * cv.height / cv.width);
+      const c = o.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, o.width, o.height); c.drawImage(cv, 0, 0, o.width, o.height);
+      return o.toDataURL('image/jpeg', 0.7);
+    }
+  };
+}
+
+/* ---------- 行事曆 ---------- */
+function vCal() {
+  const [y, m] = calMonth.split('-').map(Number);
+  const first = new Date(y, m - 1, 1), startOff = first.getDay();
+  const today = Core.dateStr(new Date());
+  const cells = [];
+  for (let i = 0; i < 42; i++) {
+    const d = Core.dateStr(new Date(y, m - 1, 1 - startOff + i));
+    const evs = S.events.filter(e => e.date === d);
+    cells.push(`<button class="d ${d.slice(0, 7) !== calMonth ? 'out' : ''} ${d === today ? 'today' : ''} ${d === calSel ? 'sel' : ''}" data-day="${d}" aria-label="${d}">
+      <span class="num">${+d.slice(8)}</span>${evs.slice(0, 3).map(e => `<span class="bar" style="background:${esc(caseOf(e.caseId)?.color || '#888')}"></span>`).join('')}${evs.length > 3 ? `<small>+${evs.length - 3}</small>` : ''}</button>`);
+    if (i === 34 && new Date(y, m - 1, 1 - startOff + 35).getMonth() !== m - 1) break;
+  }
+  const dayEv = S.events.filter(e => e.date === calSel).sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+  return `<div class="row" style="margin-bottom:10px"><button class="ghost" id="calPrev" aria-label="上個月">‹</button><h2 class="grow" style="margin:0;text-align:center">${y} 年 ${m} 月</h2><button class="ghost" id="calNext" aria-label="下個月">›</button></div>
+  <div class="cal">${'日一二三四五六'.split('').map(w => `<div class="h">${w}</div>`).join('')}${cells.join('')}</div>
+  <div class="row" style="margin:18px 0 8px"><h3 class="grow">${esc(calSel)}（週${'日一二三四五六'[new Date(calSel + 'T00:00').getDay()]}）</h3><button class="pri" id="evAdd" ${S.cases.length ? '' : 'disabled'}>＋ 排班</button></div>
+  <div class="card">${dayEv.length ? dayEv.map(e => { const c = caseOf(e.caseId); return `<div class="ev"><span class="sw" style="background:${esc(c?.color || '#888')}"></span><span class="t num">${esc(e.start || '')}${e.end ? '<br>' + esc(e.end) : ''}</span><div class="grow"><b>${esc(c?.title || '（已刪除）')}</b><div class="mute">${esc(e.note || '')}</div></div><div class="row" style="flex-wrap:nowrap"><button class="ghost" data-evstart="${esc(e.id)}" aria-label="開始打卡">▶</button><button class="ghost" data-ev="${esc(e.id)}">編輯</button></div></div>`; }).join('') : '<div class="empty">這天沒有排班</div>'}</div>`;
+}
+function bindCal() {
+  $('#calPrev').onclick = () => { calMonth = Core.addMonths(calMonth + '-01', -1).slice(0, 7); render(); };
+  $('#calNext').onclick = () => { calMonth = Core.addMonths(calMonth + '-01', 1).slice(0, 7); render(); };
+  document.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { calSel = b.dataset.day; if (calSel.slice(0, 7) !== calMonth) calMonth = calSel.slice(0, 7); render(); });
+  $('#evAdd').onclick = () => evForm({ id: uid(), caseId: S.lastCase || S.cases[0]?.id, date: calSel, start: '20:00', end: '22:00', note: '' });
+  document.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => evForm({ ...S.events.find(e => e.id === b.dataset.ev) }));
+  document.querySelectorAll('[data-evstart]').forEach(b => b.onclick = () => { const e = S.events.find(x => x.id === b.dataset.evstart); if (e) startClock(e.caseId, e.id); });
+}
+function evForm(e) {
+  const isNew = !S.events.some(x => x.id === e.id);
+  openSheet(`<h3>${isNew ? '新增排班' : '編輯排班'}</h3>
+  <label for="eCase">案件</label><select id="eCase">${caseOptions(e.caseId)}</select>
+  <label for="eDate">日期</label><input id="eDate" type="date" value="${esc(e.date)}">
+  <div class="two"><div><label for="eStart">開始</label><input id="eStart" type="time" value="${esc(e.start)}"></div><div><label for="eEnd">結束</label><input id="eEnd" type="time" value="${esc(e.end)}"></div></div>
+  <label for="eNote">備註</label><input id="eNote" value="${esc(e.note)}" placeholder="例如：Discord 語音、遊戲名稱">
+  ${isNew ? `<div class="two"><div><label for="eRep">重複</label><select id="eRep"><option value="none">不重複</option><option value="daily">每天</option><option value="weekly">每週</option><option value="monthly">每月</option></select></div><div><label for="eCnt">次數</label><input id="eCnt" type="number" min="1" max="366" value="1" inputmode="numeric"></div></div>` : ''}
+  <div class="acts">${isNew ? '' : '<button class="danger" id="eDel">刪除</button>'}<button id="eCancel">取消</button><button class="pri" id="eSave">儲存</button></div>`, el => {
+    el.querySelector('#eCancel').onclick = closeSheet;
+    el.querySelector('#eDel') && (el.querySelector('#eDel').onclick = async () => { if (await confirmBox('刪除這個排班？', '刪除')) { remove('events', e.id); render(); } });
+    el.querySelector('#eSave').onclick = () => {
+      const base = { ...e, caseId: el.querySelector('#eCase').value, date: el.querySelector('#eDate').value, start: el.querySelector('#eStart').value, end: el.querySelector('#eEnd').value, note: el.querySelector('#eNote').value.trim() };
+      if (!base.caseId || !base.date) return toast('請填寫案件與日期');
+      if (base.start && base.end && base.end <= base.start) return toast('結束時間需晚於開始時間（跨日請分兩筆）');
+      const dates = isNew ? Core.repeatDates(base.date, el.querySelector('#eRep').value, el.querySelector('#eCnt').value) : [base.date];
+      dates.forEach((d, i) => upsert('events', { ...base, id: i === 0 ? base.id : uid(), date: d }));
+      calSel = base.date; calMonth = base.date.slice(0, 7); closeSheet(); render(); toast(dates.length > 1 ? `已建立 ${dates.length} 筆排班` : '已儲存');
+    };
+  });
+}
+
+/* ---------- 案件 ---------- */
+function vCases() {
+  const list = S.cases.filter(c => !c.archived), arch = S.cases.filter(c => c.archived);
+  const card = c => `<div class="card" data-case="${esc(c.id)}" style="cursor:pointer;border-left:6px solid ${esc(c.color)}">
+    <div class="row"><h3 class="grow" style="margin:0">${esc(c.title)}</h3><span class="tag">每${PERIOD[c.period] || '天'}結算</span></div>
+    <div class="mute">雇主：${esc(c.employer || '—')}${c.people ? '　相關人員：' + esc(c.people) : ''}</div>
+    <div style="margin-top:4px;font-variant-numeric:tabular-nums">${payText(c)}</div></div>`;
+  return `<div class="row"><h2 class="grow">案件</h2><button class="pri" id="caseAdd">＋ 新案件</button></div>
+  ${list.length ? list.map(card).join('') : '<div class="empty">還沒有案件</div>'}
+  ${arch.length ? `<details><summary class="mute" style="padding:10px 0">已封存（${arch.length}）</summary>${arch.map(card).join('')}</details>` : ''}`;
+}
+function bindCases() {
+  $('#caseAdd').onclick = () => caseForm();
+  document.querySelectorAll('[data-case]').forEach(b => b.onclick = () => caseForm({ ...caseOf(b.dataset.case) }));
+}
+function caseForm(c) {
+  const isNew = !c;
+  c = c || { id: uid(), title: '', employer: '', people: '', contract: '', note: '', payType: 'hourly', trialOn: false, trialRate: '', trialUntil: '', rate: '', pieceRate: '', period: 'day', roundUnit: 1, roundMode: 'round', color: COLORS[S.cases.length % COLORS.length], archived: false };
+  openSheet(`<h3>${isNew ? '新增案件' : '編輯案件'}</h3>
+  <label for="cTitle">專案標題 *</label><input id="cTitle" value="${esc(c.title)}" placeholder="例如：Valorant 上分陪玩">
+  <div class="two"><div><label for="cEmp">雇主姓名</label><input id="cEmp" value="${esc(c.employer)}"></div><div><label for="cPeople">相關人員</label><input id="cPeople" value="${esc(c.people)}" placeholder="以逗號分隔"></div></div>
+  <label for="cContract">合約內容</label><textarea id="cContract" placeholder="服務內容、時段、取消規則…">${esc(c.contract)}</textarea>
+  <label for="cNote">備註</label><textarea id="cNote" style="min-height:60px">${esc(c.note)}</textarea>
+  <label>薪資計算方式</label><div class="seg" id="cPay"><button type="button" data-p="hourly">時薪</button><button type="button" data-p="piece">按件</button></div>
+  <div id="wHourly">
+    <div class="switch"><input type="checkbox" id="cTrialOn" ${c.trialOn ? 'checked' : ''}><label for="cTrialOn" style="margin:0;color:inherit;font-size:16px">啟用試用期時薪</label></div>
+    <div class="two" id="wTrial"><div><label for="cTrialRate">試用期時薪</label><input id="cTrialRate" type="number" min="0" inputmode="decimal" value="${esc(c.trialRate)}"></div><div><label for="cTrialUntil">試用期至（含）</label><input id="cTrialUntil" type="date" value="${esc(c.trialUntil)}"></div></div>
+    <label for="cRate">正式時薪</label><input id="cRate" type="number" min="0" inputmode="decimal" value="${esc(c.rate)}">
+    <div class="two"><div><label for="cRU">計時單位</label><select id="cRU">${[1, 15, 30, 60].map(v => `<option value="${v}" ${+c.roundUnit === v ? 'selected' : ''}>${v === 1 ? '每分鐘' : '每 ' + v + ' 分鐘'}</option>`).join('')}</select></div>
+    <div><label for="cRM">不足單位時</label><select id="cRM">${[['round', '四捨五入'], ['floor', '無條件捨去'], ['ceil', '無條件進位']].map(([v, t]) => `<option value="${v}" ${c.roundMode === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+  </div>
+  <div id="wPiece"><label for="cPiece">按件金額（每件）</label><input id="cPiece" type="number" min="0" inputmode="decimal" value="${esc(c.pieceRate)}"></div>
+  <label>結算週期（執行日期）</label><div class="seg" id="cPer">${Object.entries(PERIOD).map(([k, v]) => `<button type="button" data-k="${k}">${v}</button>`).join('')}</div>
+  <label>標示顏色</label><div class="row" id="cCol">${COLORS.map(x => `<button type="button" data-c="${x}" aria-label="顏色 ${x}" style="width:44px;padding:0;background:${x};border:3px solid ${x === c.color ? 'var(--ink)' : 'transparent'}"></button>`).join('')}</div>
+  ${isNew ? '' : `<div class="switch"><input type="checkbox" id="cArch" ${c.archived ? 'checked' : ''}><label for="cArch" style="margin:0;color:inherit;font-size:16px">封存（結案，不再出現在選單）</label></div>`}
+  <div class="acts">${isNew ? '' : '<button class="danger" id="cDel">刪除</button>'}<button id="cCancel">取消</button><button class="pri" id="cSave">儲存</button></div>`, el => {
+    let pay = c.payType, per = c.period, col = c.color;
+    const q = s => el.querySelector(s);
+    const sync = () => {
+      el.querySelectorAll('#cPay button').forEach(b => b.classList.toggle('on', b.dataset.p === pay));
+      el.querySelectorAll('#cPer button').forEach(b => b.classList.toggle('on', b.dataset.k === per));
+      el.querySelectorAll('#cCol button').forEach(b => b.style.borderColor = b.dataset.c === col ? 'var(--ink)' : 'transparent');
+      q('#wHourly').style.display = pay === 'hourly' ? '' : 'none'; q('#wPiece').style.display = pay === 'piece' ? '' : 'none';
+      q('#wTrial').style.display = q('#cTrialOn').checked ? '' : 'none';
+    };
+    el.querySelectorAll('#cPay button').forEach(b => b.onclick = () => { pay = b.dataset.p; sync(); });
+    el.querySelectorAll('#cPer button').forEach(b => b.onclick = () => { per = b.dataset.k; sync(); });
+    el.querySelectorAll('#cCol button').forEach(b => b.onclick = () => { col = b.dataset.c; sync(); });
+    q('#cTrialOn').onchange = sync; sync();
+    q('#cCancel').onclick = closeSheet;
+    q('#cDel') && (q('#cDel').onclick = async () => {
+      const n = S.sessions.filter(s => s.caseId === c.id).length;
+      if (await confirmBox(n ? `這個案件有 ${n} 筆打卡紀錄，刪除後報表將不再計入。建議改用「封存」。仍要刪除？` : '刪除這個案件？', '刪除')) {
+        remove('cases', c.id); S.events.filter(e => e.caseId === c.id).forEach(e => remove('events', e.id)); render(); toast('已刪除');
+      }
+    });
+    q('#cSave').onclick = () => {
+      const x = { ...c, title: q('#cTitle').value.trim(), employer: q('#cEmp').value.trim(), people: q('#cPeople').value.trim(), contract: q('#cContract').value.trim(), note: q('#cNote').value.trim(), payType: pay, period: per, color: col,
+        trialOn: q('#cTrialOn').checked, trialRate: q('#cTrialRate').value, trialUntil: q('#cTrialUntil').value, rate: q('#cRate').value, pieceRate: q('#cPiece').value, roundUnit: +q('#cRU').value, roundMode: q('#cRM').value, archived: q('#cArch') ? q('#cArch').checked : false };
+      if (!x.title) return toast('請輸入專案標題');
+      if (pay === 'hourly' && !(+x.rate > 0)) return toast('請輸入正式時薪');
+      if (pay === 'hourly' && x.trialOn && (!(+x.trialRate > 0) || !x.trialUntil)) return toast('請填寫試用期時薪與截止日，或關閉試用期');
+      if (pay === 'piece' && !(+x.pieceRate > 0)) return toast('請輸入按件金額');
+      upsert('cases', x); closeSheet(); render(); toast('案件已儲存');
+    };
+  });
+}
+
+/* ---------- 報表 ---------- */
+function rangeDates() {
+  const t = new Date(), d = Core.dateStr(t);
+  if (rptRange === 'week') { const mon = Core.addDays(d, -((t.getDay() + 6) % 7)); return [mon, Core.addDays(mon, 6)]; }
+  if (rptRange === 'month') return [d.slice(0, 7) + '-01', Core.addDays(Core.addMonths(d.slice(0, 7) + '-01', 1), -1)];
+  if (rptRange === 'year') return [d.slice(0, 4) + '-01-01', d.slice(0, 4) + '-12-31'];
+  if (rptRange === 'custom') return [rptFrom, rptTo];
+  return ['', ''];
+}
+function vReport() {
+  const [f, t] = rangeDates(); const R = Core.summarize(S, f, t);
+  const max = Math.max(1, ...R.rows.map(r => r.amt));
+  const unsigned = R.rows.reduce((a, r) => a + r.unsigned, 0);
+  return `<h2>薪資統計</h2>
+  <div class="seg" id="rRange">${[['week', '本週'], ['month', '本月'], ['year', '今年'], ['all', '全部'], ['custom', '自訂']].map(([k, v]) => `<button data-r="${k}" class="${rptRange === k ? 'on' : ''}">${v}</button>`).join('')}</div>
+  ${rptRange === 'custom' ? `<div class="two"><div><label for="rF">起</label><input type="date" id="rF" value="${esc(rptFrom)}"></div><div><label for="rT">迄</label><input type="date" id="rT" value="${esc(rptTo)}"></div></div>` : ''}
+  <div class="card" style="margin-top:12px"><div class="mute">${f || t ? esc(f || '…') + ' ～ ' + esc(t || '…') : '全部期間'}</div><div class="hero num">${money(R.total)}</div>
+  <div class="mute">${R.rows.reduce((a, r) => a + r.n, 0)} 筆紀錄${unsigned ? `　<span class="tag warn">${unsigned} 筆待簽名</span>` : ''}</div></div>
+  ${R.rows.length ? R.rows.map(r => `<div class="card">
+    <div class="row"><span class="sw" style="background:${esc(r.c.color)};margin:0"></span><h3 class="grow" style="margin:0">${esc(r.c.title)}</h3><b class="num">${money(r.amt)}</b></div>
+    <div class="meter"><i style="width:${(r.amt / max * 100).toFixed(1)}%;background:${esc(r.c.color)}"></i></div>
+    <div class="mute">${r.n} 筆　${r.c.payType === 'piece' ? r.qty + ' 件' : hm(r.min)}　雇主 ${esc(r.c.employer || '—')}${r.unsigned ? `　<span class="tag warn">${r.unsigned} 待簽</span>` : ''}</div>
+    <table style="margin-top:8px"><thead><tr><th>每${PERIOD[r.c.period] || '天'}</th><th class="r">金額</th></tr></thead><tbody>${Object.entries(r.periods).sort((a, b) => b[0].localeCompare(a[0])).map(([k, v]) => `<tr><td class="num">${esc(k)}</td><td class="r num">${money(v)}</td></tr>`).join('')}</tbody></table>
+  </div>`).join('') : '<div class="empty">這段期間沒有已完成的打卡紀錄</div>'}
+  <div class="row" style="margin-top:8px"><button id="rCsv" class="grow">下載明細 CSV</button><button id="rCopy" class="grow">複製明細</button></div>`;
+}
+function detailCSV() {
+  const [f, t] = rangeDates();
+  const rows = [['案件', '雇主', '日期', '開始', '結束', '休息分鐘', '計費分鐘', '件數', '費率', '金額', '試用期', '簽名人', '簽名時間', '備註']];
+  S.sessions.filter(s => s.end && (!f || s.start.slice(0, 10) >= f) && (!t || s.start.slice(0, 10) <= t)).sort((a, b) => a.start.localeCompare(b.start)).forEach(s => {
+    const c = caseOf(s.caseId); if (!c) return; const d = s.start.slice(0, 10);
+    rows.push([c.title, c.employer, d, s.start.slice(11), s.end.slice(11), s.breakMin || 0, c.payType === 'hourly' ? Core.billMinutes(s, c) : '', c.payType === 'piece' ? s.qty : '', c.payType === 'piece' ? c.pieceRate : Core.rateFor(c, d), Core.amount(s, c), Core.inTrial(c, d) ? '是' : '', s.signer || '', s.signedAt || '', s.note || '']);
+  });
+  return Core.toCSV(rows);
+}
+function download(name, text, type) {
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+  catch (e) { toast('此環境無法下載，請改用「複製」'); }
+}
+async function copy(text) { try { await navigator.clipboard.writeText(text); toast('已複製'); } catch (e) { toast('無法複製'); } }
+function bindReport() {
+  document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { rptRange = b.dataset.r; if (rptRange === 'custom' && !rptFrom) { [rptFrom, rptTo] = [Core.dateStr(new Date()).slice(0, 7) + '-01', Core.dateStr(new Date())]; } render(); });
+  $('#rF') && ($('#rF').onchange = e => { rptFrom = e.target.value; render(); });
+  $('#rT') && ($('#rT').onchange = e => { rptTo = e.target.value; render(); });
+  $('#rCsv').onclick = () => download(`接案明細_${Core.dateStr(new Date())}.csv`, detailCSV(), 'text/csv');
+  $('#rCopy').onclick = () => copy(detailCSV().slice(1));
+}
+
+/* ---------- 設定 / GitHub 同步 ---------- */
+function vSet() {
+  return `<h2>設定</h2>
+  <div class="card"><h3>GitHub 同步</h3><div class="mute">資料會存成 repo 裡的一個 JSON 檔。建議放在<b>私人 repo</b>，Token 只存在這台裝置的瀏覽器。</div>
+  <div class="two"><div><label for="gOwner">帳號 / 組織</label><input id="gOwner" value="${esc(GH.owner)}" autocapitalize="off" autocomplete="off"></div><div><label for="gRepo">Repo 名稱</label><input id="gRepo" value="${esc(GH.repo)}" autocapitalize="off" autocomplete="off"></div></div>
+  <div class="two"><div><label for="gBranch">分支</label><input id="gBranch" value="${esc(GH.branch)}" autocapitalize="off"></div><div><label for="gPath">檔案路徑</label><input id="gPath" value="${esc(GH.path)}" autocapitalize="off"></div></div>
+  <label for="gToken">Personal Access Token（fine-grained，Contents 讀寫）</label><input id="gToken" type="password" value="${esc(GH.token)}" autocomplete="off" placeholder="github_pat_…">
+  <div class="row" style="margin-top:14px"><button id="gSave" class="grow">儲存設定</button><button id="gSync" class="pri grow">立即同步</button></div>
+  <div class="mute" id="gStat" style="margin-top:8px">${S.syncedAt ? '上次同步：' + esc(S.syncedAt.replace('T', ' ')) : '尚未同步'}</div></div>
+  <div class="card"><h3>備份</h3><div class="row"><button id="bExp" class="grow">匯出 JSON</button><label class="btn grow" style="display:flex;align-items:center;justify-content:center;margin:0;color:var(--ink);font-size:16px">匯入 JSON<input type="file" id="bImp" accept="application/json,.json" hidden></label></div></div>
+  <div class="card"><h3>其他</h3><div class="row"><button id="bDemo" class="grow">載入範例資料</button><button id="bWipe" class="danger grow">清除本機資料</button></div>
+  <div class="mute" style="margin-top:8px">版本 1.0　資料 ${S.cases.length} 案件／${S.events.length} 排班／${S.sessions.length} 打卡</div></div>`;
+}
+const ghURL = () => `https://api.github.com/repos/${encodeURIComponent(GH.owner)}/${encodeURIComponent(GH.repo)}/contents/${GH.path.split('/').map(encodeURIComponent).join('/')}`;
+const ghHead = extra => ({ Authorization: 'Bearer ' + GH.token, 'X-GitHub-Api-Version': '2022-11-28', ...extra });
+async function ghGet() {
+  const r = await fetch(ghURL() + '?ref=' + encodeURIComponent(GH.branch), { headers: ghHead({ Accept: 'application/vnd.github+json' }), cache: 'no-store' });
+  if (r.status === 404) return { sha: null, data: null };
+  if (!r.ok) throw new Error(ghErr(r.status));
+  const j = await r.json(); let txt;
+  if (j.content) txt = Core.b64dec(j.content);
+  else { const raw = await fetch(ghURL() + '?ref=' + encodeURIComponent(GH.branch), { headers: ghHead({ Accept: 'application/vnd.github.raw+json' }), cache: 'no-store' }); txt = await raw.text(); }
+  return { sha: j.sha, data: JSON.parse(txt) };
+}
+const ghErr = s => ({ 401: 'Token 無效或已過期', 403: 'Token 權限不足（需 Contents 讀寫）或觸發速率限制', 404: '找不到 repo，請確認帳號、名稱與 Token 可存取的 repo', 409: '檔案在同步途中被修改，請再按一次同步', 422: '分支不存在或內容格式錯誤' }[s] || 'GitHub 回應錯誤 ' + s);
+async function ghSync() {
+  if (!GH.owner || !GH.repo || !GH.token) { toast('請先填寫 GitHub 設定'); return; }
+  const stat = $('#gStat'); const set = m => { if (stat) stat.textContent = m; };
+  try {
+    set('讀取遠端資料…');
+    const { sha, data } = await ghGet();
+    const merged = data ? Core.merge(S, data) : Core.merge(S, {});
+    const body = { v: 1, app: 'pwlog', savedAt: new Date().toISOString(), cases: merged.cases, events: merged.events, sessions: merged.sessions, deleted: merged.deleted };
+    set('上傳中…');
+    const r = await fetch(ghURL(), { method: 'PUT', headers: ghHead({ Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }), body: JSON.stringify({ message: `sync: ${merged.sessions.length} sessions @ ${Core.localISO(new Date())}`, content: Core.b64enc(JSON.stringify(body, null, 1)), branch: GH.branch, ...(sha ? { sha } : {}) }) });
+    if (!r.ok) throw new Error(ghErr(r.status));
+    Object.assign(S, { cases: merged.cases, events: merged.events, sessions: merged.sessions, deleted: merged.deleted, dirty: false, syncedAt: Core.localISO(new Date()) });
+    save(false); toast('同步完成'); render();
+  } catch (e) { set('同步失敗：' + (e.message || e)); toast('同步失敗：' + (e.message === 'Failed to fetch' ? '無法連線（此頁面環境可能封鎖了網路）' : e.message)); }
+}
+function bindSet() {
+  const readGH = () => ({ owner: $('#gOwner').value.trim(), repo: $('#gRepo').value.trim(), branch: $('#gBranch').value.trim() || 'main', path: $('#gPath').value.trim().replace(/^\/+/, '') || 'data/records.json', token: $('#gToken').value.trim() });
+  $('#gSave').onclick = () => { GH = readGH(); store.set(GHKEY, GH); toast('設定已儲存'); };
+  $('#gSync').onclick = () => { GH = readGH(); store.set(GHKEY, GH); ghSync(); };
+  $('#bExp').onclick = () => { const t = JSON.stringify({ v: 1, cases: S.cases, events: S.events, sessions: S.sessions, deleted: S.deleted }, null, 1); download(`接案紀錄備份_${Core.dateStr(new Date())}.json`, t, 'application/json'); };
+  $('#bImp').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.cases)) throw 0; const m = Core.merge(S, d); Object.assign(S, m); save(); render(); toast('已匯入並合併'); }
+    catch (err) { toast('檔案格式不正確'); }
+  };
+  $('#bDemo').onclick = () => { demo(); render(); toast('已載入範例資料'); };
+  $('#bWipe').onclick = async () => { if (await confirmBox('清除這台裝置上的所有資料？（GitHub 上的資料不受影響）', '清除')) { S = { v: 1, cases: [], events: [], sessions: [], deleted: [], running: null, dirty: false, syncedAt: null }; save(false); render(); } };
+}
+function demo() {
+  const d = Core.dateStr(new Date()), mk = (o) => ({ id: uid(), u: Date.now(), ...o });
+  const a = mk({ title: 'Valorant 上分陪玩', employer: '王先生', people: '', contract: '每週二、四晚間 2 小時，語音陪玩，臨時取消需提前 3 小時告知。', note: '', payType: 'hourly', trialOn: true, trialRate: 250, trialUntil: Core.addDays(d, -7), rate: 320, pieceRate: '', period: 'week', roundUnit: 30, roundMode: 'floor', color: COLORS[0] });
+  const b = mk({ title: '傳說對決 按件代打', employer: '小林', people: '小林的朋友 阿哲', contract: '每件 80 元，未完成不計。', note: '', payType: 'piece', trialOn: false, pieceRate: 80, period: 'month', roundUnit: 1, roundMode: 'round', color: COLORS[1] });
+  S.cases.push(a, b);
+  for (let i = 14; i >= 1; i -= 3) {
+    const day = Core.addDays(d, -i);
+    S.sessions.push(mk({ caseId: a.id, start: day + 'T20:00', end: day + 'T22:10', breakMin: 0, qty: 1, signer: '王先生', sig: '', note: '' }));
+    S.sessions.push(mk({ caseId: b.id, start: day + 'T15:00', end: day + 'T16:30', breakMin: 0, qty: 3 + (i % 3), note: '' }));
+  }
+  Core.repeatDates(d, 'weekly', 4).forEach(x => S.events.push(mk({ caseId: a.id, date: x, start: '20:00', end: '22:00', note: 'Discord 語音' })));
+  S.events.push(mk({ caseId: b.id, date: Core.addDays(d, 1), start: '15:00', end: '17:00', note: '' }));
+  save();
+}
+
+/* ---------- 路由 ---------- */
+const VIEWS = { clock: ['打卡', vClock, bindClock], cal: ['行事曆', vCal, bindCal], cases: ['案件', vCases, bindCases], report: ['報表', vReport, bindReport], set: ['設定', vSet, bindSet] };
+function render() {
+  const [t, v, b] = VIEWS[view];
+  $('#ttl').textContent = t; $('#view').innerHTML = v(); b();
+  document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x.dataset.v === view));
+  syncBadge();
+}
+function go(v, after) { view = VIEWS[v] ? v : 'clock'; if (location.hash.slice(1) !== view) history.replaceState(null, '', '#' + view); render(); window.scrollTo(0, 0); after && after(); }
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => go(b.dataset.v));
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS[h] && h !== view) go(h); });
+go(location.hash.slice(1) || (S.running ? 'clock' : S.cases.length ? 'clock' : 'cases'));
+}
+}
+</script>
+</body>
+</html>
