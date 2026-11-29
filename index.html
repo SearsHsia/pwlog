@@ -85,9 +85,9 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
 td.r,th.r{text-align:right}
 /* sheet */
-.ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}
+.ov{position:fixed;inset:0;height:100%;height:100dvh;z-index:20;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}
 .ov.show{display:flex}
-.sheet{background:var(--card);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px max(4vw,16px) calc(18px + env(safe-area-inset-bottom))}
+.sheet{background:var(--card);width:100%;max-width:720px;max-height:calc(100% - 12px - env(safe-area-inset-top));overflow:auto;overscroll-behavior:contain;border-radius:20px 20px 0 0;padding:18px max(4vw,16px) calc(18px + env(safe-area-inset-bottom))}
 .sheet .acts{display:flex;gap:10px;margin-top:18px;position:sticky;bottom:0;background:var(--card);padding-top:10px}
 .sheet .acts button{flex:1}
 canvas.sig{width:100%;height:170px;background:light-dark(#fff,#f4f2ee);border:1px dashed var(--mute);border-radius:12px;touch-action:none;display:block}
@@ -96,6 +96,34 @@ img.sig{height:48px;background:#fff;border-radius:6px;border:1px solid var(--lin
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 .toast.show{opacity:1}
 .empty{text-align:center;padding:30px 10px;color:var(--mute)}
+
+#doc{position:fixed;inset:0;z-index:40;background:#e9e6e0;overflow:auto;display:none;-webkit-overflow-scrolling:touch}
+#doc.show{display:block}
+#doc .bar{position:sticky;top:0;display:flex;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+#doc .bar button{flex:1}
+.paper{background:#fff;color:#222;max-width:720px;margin:16px auto 40px;padding:36px clamp(20px,6vw,56px);font:14px/1.8 "Noto Sans TC",sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.paper h1{font-size:22px;font-weight:500;text-align:center;margin:0 0 4px;letter-spacing:.1em}
+.paper .sub{text-align:center;color:#777;font-size:12px;margin-bottom:22px}
+.paper h4{font-size:15px;font-weight:500;margin:22px 0 6px;padding-bottom:4px;border-bottom:1px solid #ddd}
+.paper table{width:100%;border-collapse:collapse;font-size:14px}
+.paper td{padding:6px 4px;border-bottom:1px solid #eee;vertical-align:top}
+.paper td:first-child{width:7.5em;color:#666;white-space:nowrap}
+.paper .body{white-space:pre-wrap;overflow-wrap:anywhere;min-height:3em}
+.paper input.me{border:0;border-bottom:1px dashed #aaa;border-radius:0;padding:2px 0;min-height:0;background:transparent;color:#222;font-size:16px;width:100%}
+.signs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:28px}
+.signs canvas.sig{height:110px;background:#fff;border-color:#bbb}
+.signs img{width:100%;height:110px;object-fit:contain;display:block;border-bottom:1px solid #333}
+.paper button.clr{color:#555;border-color:#ccc;background:#fff;min-height:36px;font-size:13px}
+.signs .ln{border-top:1px solid #333;padding-top:4px;font-size:13px;color:#555}
+@media print{
+  @page{size:A4;margin:16mm}
+  body{padding:0;background:#fff}
+  body>*:not(#doc){display:none!important}
+  #doc{position:static;display:block;background:#fff;overflow:visible}
+  #doc .bar,.signs .clr{display:none!important}
+  .paper{box-shadow:none;margin:0;max-width:none;padding:0}
+  .signs canvas.sig{border:0}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){table{font-size:11px}}
 </style>
@@ -112,6 +140,7 @@ img.sig{height:48px;background:#fff;border-radius:6px;border:1px solid var(--lin
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
+<div id="doc"></div>
 
 <script>
 {
@@ -427,7 +456,7 @@ function vCases() {
   const list = S.cases.filter(c => !c.archived), arch = S.cases.filter(c => c.archived);
   const card = c => `<div class="card" data-case="${esc(c.id)}" style="cursor:pointer;border-left:6px solid ${esc(c.color)}">
     <div class="row"><h3 class="grow" style="margin:0">${esc(c.title)}</h3><span class="tag">每${PERIOD[c.period] || '天'}結算</span></div>
-    <div class="mute">雇主：${esc(c.employer || '—')}${c.people ? '　相關人員：' + esc(c.people) : ''}</div>
+    <div class="mute">雇主：${esc(c.employer || '—')}${c.phone ? `　<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}" data-tel style="color:inherit">${esc(c.phone)}</a>` : ''}${c.people ? '　相關人員：' + esc(c.people) : ''}</div>
     <div style="margin-top:4px;font-variant-numeric:tabular-nums">${payText(c)}</div></div>`;
   return `<div class="row"><h2 class="grow">案件</h2><button class="pri" id="caseAdd">＋ 新案件</button></div>
   ${list.length ? list.map(card).join('') : '<div class="empty">還沒有案件</div>'}
@@ -435,14 +464,16 @@ function vCases() {
 }
 function bindCases() {
   $('#caseAdd').onclick = () => caseForm();
+  document.querySelectorAll('[data-tel]').forEach(a => a.onclick = e => e.stopPropagation());
   document.querySelectorAll('[data-case]').forEach(b => b.onclick = () => caseForm({ ...caseOf(b.dataset.case) }));
 }
 function caseForm(c) {
   const isNew = !c;
-  c = c || { id: uid(), title: '', employer: '', people: '', contract: '', note: '', payType: 'hourly', trialOn: false, trialRate: '', trialUntil: '', rate: '', pieceRate: '', period: 'day', roundUnit: 1, roundMode: 'round', color: COLORS[S.cases.length % COLORS.length], archived: false };
+  c = c || { id: uid(), title: '', employer: '', phone: '', people: '', contract: '', note: '', payType: 'hourly', trialOn: false, trialRate: '', trialUntil: '', rate: '', pieceRate: '', period: 'day', roundUnit: 1, roundMode: 'round', color: COLORS[S.cases.length % COLORS.length], archived: false };
   openSheet(`<h3>${isNew ? '新增案件' : '編輯案件'}</h3>
   <label for="cTitle">專案標題 *</label><input id="cTitle" value="${esc(c.title)}" placeholder="例如：Valorant 上分陪玩">
-  <div class="two"><div><label for="cEmp">雇主姓名</label><input id="cEmp" value="${esc(c.employer)}"></div><div><label for="cPeople">相關人員</label><input id="cPeople" value="${esc(c.people)}" placeholder="以逗號分隔"></div></div>
+  <div class="two"><div><label for="cEmp">雇主姓名</label><input id="cEmp" value="${esc(c.employer)}"></div><div><label for="cPhone">聯繫電話</label><input id="cPhone" type="tel" inputmode="tel" autocomplete="off" value="${esc(c.phone || '')}" placeholder="0912-345-678"></div></div>
+  <label for="cPeople">相關人員</label><input id="cPeople" value="${esc(c.people)}" placeholder="以逗號分隔">
   <label for="cContract">合約內容</label><textarea id="cContract" placeholder="服務內容、時段、取消規則…">${esc(c.contract)}</textarea>
   <label for="cNote">備註</label><textarea id="cNote" style="min-height:60px">${esc(c.note)}</textarea>
   <label>薪資計算方式</label><div class="seg" id="cPay"><button type="button" data-p="hourly">時薪</button><button type="button" data-p="piece">按件</button></div>
@@ -457,6 +488,7 @@ function caseForm(c) {
   <label>結算週期（執行日期）</label><div class="seg" id="cPer">${Object.entries(PERIOD).map(([k, v]) => `<button type="button" data-k="${k}">${v}</button>`).join('')}</div>
   <label>標示顏色</label><div class="row" id="cCol">${COLORS.map(x => `<button type="button" data-c="${x}" aria-label="顏色 ${x}" style="width:44px;padding:0;background:${x};border:3px solid ${x === c.color ? 'var(--ink)' : 'transparent'}"></button>`).join('')}</div>
   ${isNew ? '' : `<div class="switch"><input type="checkbox" id="cArch" ${c.archived ? 'checked' : ''}><label for="cArch" style="margin:0;color:inherit;font-size:14px">封存（結案，不再出現在選單）</label></div>`}
+  <button id="cPdf" style="width:100%;margin-top:16px">儲存並輸出合約 PDF</button>
   <div class="acts">${isNew ? '' : '<button class="danger" id="cDel">刪除</button>'}<button id="cCancel">取消</button><button class="pri" id="cSave">儲存</button></div>`, el => {
     let pay = c.payType, per = c.period, col = c.color;
     const q = s => el.querySelector(s);
@@ -478,16 +510,63 @@ function caseForm(c) {
         remove('cases', c.id); S.events.filter(e => e.caseId === c.id).forEach(e => remove('events', e.id)); render(); toast('已刪除');
       }
     });
-    q('#cSave').onclick = () => {
-      const x = { ...c, title: q('#cTitle').value.trim(), employer: q('#cEmp').value.trim(), people: q('#cPeople').value.trim(), contract: q('#cContract').value.trim(), note: q('#cNote').value.trim(), payType: pay, period: per, color: col,
+    const doSave = () => {
+      const x = { ...c, title: q('#cTitle').value.trim(), employer: q('#cEmp').value.trim(), phone: q('#cPhone').value.trim(), people: q('#cPeople').value.trim(), contract: q('#cContract').value.trim(), note: q('#cNote').value.trim(), payType: pay, period: per, color: col,
         trialOn: q('#cTrialOn').checked, trialRate: q('#cTrialRate').value, trialUntil: q('#cTrialUntil').value, rate: q('#cRate').value, pieceRate: q('#cPiece').value, roundUnit: +q('#cRU').value, roundMode: q('#cRM').value, archived: q('#cArch') ? q('#cArch').checked : false };
       if (!x.title) return toast('請輸入專案標題');
       if (pay === 'hourly' && !(+x.rate > 0)) return toast('請輸入正式時薪');
       if (pay === 'hourly' && x.trialOn && (!(+x.trialRate > 0) || !x.trialUntil)) return toast('請填寫試用期時薪與截止日，或關閉試用期');
       if (pay === 'piece' && !(+x.pieceRate > 0)) return toast('請輸入按件金額');
-      upsert('cases', x); closeSheet(); render(); toast('案件已儲存');
+      upsert('cases', x); closeSheet(); render(); return x;
     };
+    q('#cSave').onclick = () => { if (doSave()) toast('案件已儲存'); };
+    q('#cPdf').onclick = () => { const x = doSave(); if (x) contractDoc(x); };
   });
+}
+
+
+/* ---------- 合約 PDF ---------- */
+function contractDoc(c) {
+  const today = Core.dateStr(new Date());
+  const pay = c.payType === 'piece'
+    ? `按件計費，每件 ${money(c.pieceRate)}。`
+    : `時薪 ${money(c.rate)}。` + (c.trialOn ? `試用期至 ${c.trialUntil}（含當日），試用期間時薪 ${money(c.trialRate)}。` : '') +
+      (+c.roundUnit > 1 ? `以每 ${c.roundUnit} 分鐘為計時單位，不足單位時${{ round: '四捨五入', floor: '無條件捨去', ceil: '無條件進位' }[c.roundMode] || '四捨五入'}。` : '以實際分鐘數計算。');
+  const d = $('#doc');
+  d.innerHTML = `<div class="bar"><button id="dBack">返回</button><button class="pri" id="dPrint">列印／存成 PDF</button></div>
+  <div class="paper">
+    <h1>接案服務合約</h1><div class="sub">製表日期 ${esc(today)}</div>
+    <h4>一、雙方資料</h4>
+    <table>
+      <tr><td>案件名稱</td><td>${esc(c.title)}</td></tr>
+      <tr><td>甲方（雇主）</td><td>${esc(c.employer || '')}</td></tr>
+      <tr><td>甲方電話</td><td>${esc(c.phone || '')}</td></tr>
+      <tr><td>乙方（接案者）</td><td><input class="me" id="dMe" value="${esc(S.myName || '')}" placeholder="輸入你的姓名"></td></tr>
+      ${c.people ? `<tr><td>相關人員</td><td>${esc(c.people)}</td></tr>` : ''}
+    </table>
+    <h4>二、報酬與結算</h4>
+    <table>
+      <tr><td>計費方式</td><td>${esc(pay)}</td></tr>
+      <tr><td>結算週期</td><td>每${PERIOD[c.period] || '天'}結算一次，依實際打卡紀錄計算。</td></tr>
+    </table>
+    <h4>三、合約內容</h4><div class="body">${esc(c.contract || '（未填寫）')}</div>
+    ${c.note ? `<h4>四、備註</h4><div class="body">${esc(c.note)}</div>` : ''}
+    <div class="signs">
+      <div><canvas class="sig" id="dSigA"></canvas><div class="ln">甲方簽名　　日期：</div><button class="ghost clr" data-clr="dSigA" style="margin-top:4px">清除</button></div>
+      <div><canvas class="sig" id="dSigB"></canvas><div class="ln">乙方簽名　　日期：</div><button class="ghost clr" data-clr="dSigB" style="margin-top:4px">清除</button></div>
+    </div>
+  </div>`;
+  d.classList.add('show'); d.scrollTop = 0;
+  const pads = { dSigA: sigPad(d.querySelector('#dSigA')), dSigB: sigPad(d.querySelector('#dSigB')) };
+  d.querySelectorAll('[data-clr]').forEach(b => b.onclick = () => pads[b.dataset.clr].clear());
+  d.querySelector('#dMe').onchange = e => { S.myName = e.target.value.trim(); save(false); };
+  d.querySelector('#dBack').onclick = () => { d.classList.remove('show'); d.innerHTML = ''; };
+  d.querySelector('#dPrint').onclick = () => {
+    S.myName = d.querySelector('#dMe').value.trim(); save(false);
+    const old = document.title; document.title = `合約_${c.title}_${today}`;
+    try { window.print(); } catch (e) { toast('此環境無法列印，請用 Safari 開啟後再試'); }
+    setTimeout(() => document.title = old, 1000);
+  };
 }
 
 /* ---------- 報表 ---------- */
