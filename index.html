@@ -5,8 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ece8e1">
 <title>接案紀錄</title>
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="接案紀錄">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 冷靜、俐落，像一張專業的工時單
    IDEA: 遊戲記分板 × 打卡鐘 — 大字計時、清楚的金額
@@ -21,61 +27,61 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+body{background:var(--bg);color:var(--ink);font:14px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) max(4vw,16px) 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
-header h1{font-size:20px;margin:0;font-weight:900;flex:1}
+header h1{font-size:18px;margin:0;font-weight:500;flex:1}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--mute)}.dot.dirty{background:var(--warn)}.dot.clean{background:var(--ok)}
 main{max-width:720px;margin:0 auto;padding:16px max(4vw,16px)}
-h2{font-size:28px;line-height:1.1;margin:8px 0 14px;font-weight:900}
-h3{font-size:17px;margin:0 0 6px}
+h2{font-size:26px;line-height:1.1;margin:8px 0 14px;font-weight:500}
+h3{font-size:15px;margin:0 0 6px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .grow{flex:1}
-.mute{color:var(--mute);font-size:14px}
-.tag{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;background:var(--acc2);color:var(--acc-ink);white-space:nowrap}
+.mute{color:var(--mute);font-size:12px}
+.tag{display:inline-block;font-size:11px;padding:2px 9px;border-radius:99px;background:var(--acc2);color:var(--acc-ink);white-space:nowrap}
 .tag.ok{background:transparent;border:1px solid var(--ok);color:var(--ok)}
 .tag.warn{background:transparent;border:1px solid var(--warn);color:var(--warn)}
-button,.btn{font:inherit;font-size:16px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-button.pri{background:var(--acc);border:2px solid #fff;color:var(--acc-on);font-weight:700;box-shadow:0 1px 3px rgba(61,57,52,.18)}
+button,.btn{font:inherit;font-size:14px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border:2px solid #fff;color:var(--acc-on);font-weight:500;box-shadow:0 1px 3px rgba(61,57,52,.18)}
 button.pri:active{filter:brightness(.94)}
 button.ghost{background:transparent}
 button.danger{color:var(--rose);border-color:var(--rose)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc-ink);outline-offset:2px}
-label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+label{display:block;font-size:12px;color:var(--mute);margin:12px 0 4px}
 input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 textarea{min-height:80px;resize:vertical}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .seg button{flex:1;border:0;border-radius:0;background:transparent}
-.seg button.on{background:var(--ink);color:var(--bg);font-weight:700}
-.switch{display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--ink);font-size:16px}
+.seg button.on{background:var(--ink);color:var(--bg);font-weight:500}
+.switch{display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--ink);font-size:14px}
 .switch input{width:22px;min-height:22px;height:22px;accent-color:var(--acc-ink)}
 nav{position:fixed;left:max(12px,calc(50% - 360px));right:max(12px,calc(50% - 360px));bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px;box-shadow:0 6px 20px rgba(40,35,28,.12)}
 nav button{border:0;border-radius:999px;background:transparent;min-height:62px;font-size:14px;font-weight:500;padding:0 2px;white-space:nowrap;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav button svg{width:24px;height:24px}
-nav button.on{color:var(--acc-ink);font-weight:700;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+nav button.on{color:var(--acc-ink);font-weight:500;background:color-mix(in srgb,var(--ink) 8%,transparent)}
 /* clock */
 .clock{text-align:center;padding:28px 16px}
-.timer{font-size:clamp(52px,16vw,88px);font-weight:900;line-height:1;letter-spacing:-.02em}
-.clock .amt{font-size:22px;margin-top:8px}
-.bigbtn{min-height:64px;font-size:20px;width:100%;margin-top:18px;border-radius:16px}
+.timer{font-size:clamp(48px,15vw,84px);font-weight:500;line-height:1;letter-spacing:-.02em}
+.clock .amt{font-size:20px;margin-top:8px}
+.bigbtn{min-height:64px;font-size:18px;width:100%;margin-top:18px;border-radius:16px}
 /* calendar */
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.cal .h{text-align:center;font-size:13px;color:var(--mute);padding:4px 0}
-.cal .d{min-height:58px;border-radius:10px;padding:4px;background:var(--card);border:1px solid var(--line);font-size:14px;text-align:left;display:flex;flex-direction:column;gap:2px;cursor:pointer}
+.cal .h{text-align:center;font-size:11px;color:var(--mute);padding:4px 0}
+.cal .d{min-height:58px;border-radius:10px;padding:4px;background:var(--card);border:1px solid var(--line);font-size:12px;text-align:left;display:flex;flex-direction:column;gap:2px;cursor:pointer}
 .cal .d.out{opacity:.35}.cal .d.today{border-color:var(--acc);border-width:2px}.cal .d.sel{outline:2px solid var(--ink)}
 .cal .bar{height:5px;border-radius:3px}
 .cal .d small{font-size:11px;color:var(--mute)}
 .ev{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
 .ev:first-child{border-top:0}
-.ev .t{font-weight:700;width:5.2em;flex:none}
+.ev .t{font-weight:500;width:5.2em;flex:none}
 .sw{width:12px;height:12px;border-radius:4px;flex:none;margin-top:6px}
 /* report */
-.hero{font-size:clamp(40px,11vw,60px);font-weight:900;line-height:1.05}
+.hero{font-size:clamp(36px,10vw,56px);font-weight:500;line-height:1.05}
 .meter{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0}
 .meter i{display:block;height:100%;border-radius:6px}
-table{width:100%;border-collapse:collapse;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
 td.r,th.r{text-align:right}
 /* sheet */
@@ -85,12 +91,13 @@ td.r,th.r{text-align:right}
 .sheet .acts{display:flex;gap:10px;margin-top:18px;position:sticky;bottom:0;background:var(--card);padding-top:10px}
 .sheet .acts button{flex:1}
 canvas.sig{width:100%;height:170px;background:light-dark(#fff,#f4f2ee);border:1px dashed var(--mute);border-radius:12px;touch-action:none;display:block}
+b,strong,th{font-weight:500}
 img.sig{height:48px;background:#fff;border-radius:6px;border:1px solid var(--line)}
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 .toast.show{opacity:1}
 .empty{text-align:center;padding:30px 10px;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(max-width:600px){table{font-size:13px}}
+@media(max-width:600px){table{font-size:11px}}
 </style>
 </head>
 <body>
@@ -440,7 +447,7 @@ function caseForm(c) {
   <label for="cNote">備註</label><textarea id="cNote" style="min-height:60px">${esc(c.note)}</textarea>
   <label>薪資計算方式</label><div class="seg" id="cPay"><button type="button" data-p="hourly">時薪</button><button type="button" data-p="piece">按件</button></div>
   <div id="wHourly">
-    <div class="switch"><input type="checkbox" id="cTrialOn" ${c.trialOn ? 'checked' : ''}><label for="cTrialOn" style="margin:0;color:inherit;font-size:16px">啟用試用期時薪</label></div>
+    <div class="switch"><input type="checkbox" id="cTrialOn" ${c.trialOn ? 'checked' : ''}><label for="cTrialOn" style="margin:0;color:inherit;font-size:14px">啟用試用期時薪</label></div>
     <div class="two" id="wTrial"><div><label for="cTrialRate">試用期時薪</label><input id="cTrialRate" type="number" min="0" inputmode="decimal" value="${esc(c.trialRate)}"></div><div><label for="cTrialUntil">試用期至（含）</label><input id="cTrialUntil" type="date" value="${esc(c.trialUntil)}"></div></div>
     <label for="cRate">正式時薪</label><input id="cRate" type="number" min="0" inputmode="decimal" value="${esc(c.rate)}">
     <div class="two"><div><label for="cRU">計時單位</label><select id="cRU">${[1, 15, 30, 60].map(v => `<option value="${v}" ${+c.roundUnit === v ? 'selected' : ''}>${v === 1 ? '每分鐘' : '每 ' + v + ' 分鐘'}</option>`).join('')}</select></div>
@@ -449,7 +456,7 @@ function caseForm(c) {
   <div id="wPiece"><label for="cPiece">按件金額（每件）</label><input id="cPiece" type="number" min="0" inputmode="decimal" value="${esc(c.pieceRate)}"></div>
   <label>結算週期（執行日期）</label><div class="seg" id="cPer">${Object.entries(PERIOD).map(([k, v]) => `<button type="button" data-k="${k}">${v}</button>`).join('')}</div>
   <label>標示顏色</label><div class="row" id="cCol">${COLORS.map(x => `<button type="button" data-c="${x}" aria-label="顏色 ${x}" style="width:44px;padding:0;background:${x};border:3px solid ${x === c.color ? 'var(--ink)' : 'transparent'}"></button>`).join('')}</div>
-  ${isNew ? '' : `<div class="switch"><input type="checkbox" id="cArch" ${c.archived ? 'checked' : ''}><label for="cArch" style="margin:0;color:inherit;font-size:16px">封存（結案，不再出現在選單）</label></div>`}
+  ${isNew ? '' : `<div class="switch"><input type="checkbox" id="cArch" ${c.archived ? 'checked' : ''}><label for="cArch" style="margin:0;color:inherit;font-size:14px">封存（結案，不再出現在選單）</label></div>`}
   <div class="acts">${isNew ? '' : '<button class="danger" id="cDel">刪除</button>'}<button id="cCancel">取消</button><button class="pri" id="cSave">儲存</button></div>`, el => {
     let pay = c.payType, per = c.period, col = c.color;
     const q = s => el.querySelector(s);
@@ -540,7 +547,7 @@ function vSet() {
   <label for="gToken">Personal Access Token（fine-grained，Contents 讀寫）</label><input id="gToken" type="password" value="${esc(GH.token)}" autocomplete="off" placeholder="github_pat_…">
   <div class="row" style="margin-top:14px"><button id="gSave" class="grow">儲存設定</button><button id="gSync" class="pri grow">立即同步</button></div>
   <div class="mute" id="gStat" style="margin-top:8px">${S.syncedAt ? '上次同步：' + esc(S.syncedAt.replace('T', ' ')) : '尚未同步'}</div></div>
-  <div class="card"><h3>備份</h3><div class="row"><button id="bExp" class="grow">匯出 JSON</button><label class="btn grow" style="display:flex;align-items:center;justify-content:center;margin:0;color:var(--ink);font-size:16px">匯入 JSON<input type="file" id="bImp" accept="application/json,.json" hidden></label></div></div>
+  <div class="card"><h3>備份</h3><div class="row"><button id="bExp" class="grow">匯出 JSON</button><label class="btn grow" style="display:flex;align-items:center;justify-content:center;margin:0;color:var(--ink);font-size:14px">匯入 JSON<input type="file" id="bImp" accept="application/json,.json" hidden></label></div></div>
   <div class="card"><h3>其他</h3><div class="row"><button id="bDemo" class="grow">載入範例資料</button><button id="bWipe" class="danger grow">清除本機資料</button></div>
   <div class="mute" style="margin-top:8px">版本 1.0　資料 ${S.cases.length} 案件／${S.events.length} 排班／${S.sessions.length} 打卡</div></div>`;
 }
