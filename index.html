@@ -253,10 +253,14 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast('儲存失敗：瀏覽器空間不足或被封鎖'); return false; } }
 };
 let S = Object.assign({ v: 1, cases: [], events: [], sessions: [], deleted: [], running: null, dirty: false, syncedAt: null }, store.get(KEY, {}));
-let GH = Object.assign({ owner: '', repo: '', branch: 'main', path: 'data/records.json', token: '' }, store.get(GHKEY, {}));
+let GH = Object.assign({ owner: '', repo: '', branch: 'main', path: 'data/records.json', token: '', auto: true }, store.get(GHKEY, {}));
+// 放在 GitHub Pages 時，帳號從網址自動帶入（xxx.github.io → xxx），Repo 預設 pwlog-data
+if (!GH.owner && /\.github\.io$/i.test(location.hostname)) GH.owner = location.hostname.split('.')[0];
+if (!GH.repo) GH.repo = 'pwlog-data';
 let view = 'clock', calMonth = Core.dateStr(new Date()).slice(0, 7), calSel = Core.dateStr(new Date()), rptRange = 'month', rptFrom = '', rptTo = '';
 
-function save(markDirty = true) { if (markDirty) S.dirty = true; store.set(KEY, S); syncBadge(); }
+let rev = 0;
+function save(markDirty = true) { if (markDirty) { S.dirty = true; rev++; } store.set(KEY, S); syncBadge(); if (markDirty) autoSync(); }
 function upsert(col, obj) { obj.u = Date.now(); const i = S[col].findIndex(x => x.id === obj.id); if (i >= 0) S[col][i] = obj; else S[col].push(obj); save(); }
 function remove(col, id) { S[col] = S[col].filter(x => x.id !== id); S.deleted.push(id); save(); }
 const caseOf = id => S.cases.find(c => c.id === id);
@@ -620,12 +624,13 @@ function bindReport() {
 /* ---------- 設定 / GitHub 同步 ---------- */
 function vSet() {
   return `<h2>設定</h2>
-  <div class="card"><h3>GitHub 同步</h3><div class="mute">資料會存成 repo 裡的一個 JSON 檔。建議放在<b>私人 repo</b>，Token 只存在這台裝置的瀏覽器。</div>
-  <div class="two"><div><label for="gOwner">帳號 / 組織</label><input id="gOwner" value="${esc(GH.owner)}" autocapitalize="off" autocomplete="off"></div><div><label for="gRepo">Repo 名稱</label><input id="gRepo" value="${esc(GH.repo)}" autocapitalize="off" autocomplete="off"></div></div>
+  <form class="card" id="ghForm" autocomplete="on"><h3>GitHub 同步</h3><div class="mute">資料存在你的私人 repo。帳號和 Repo 會自動帶入，只需要填 Token；第一次填完 iPhone 會問要不要「儲存密碼」，選儲存，之後在其他裝置點 Token 欄位就能從鑰匙圈自動填入。</div>
+  <div class="two"><div><label for="gOwner">帳號 / 組織</label><input id="gOwner" name="username" value="${esc(GH.owner)}" autocapitalize="off" autocorrect="off" autocomplete="username"></div><div><label for="gRepo">Repo 名稱</label><input id="gRepo" value="${esc(GH.repo)}" autocapitalize="off" autocomplete="off"></div></div>
   <div class="two"><div><label for="gBranch">分支</label><input id="gBranch" value="${esc(GH.branch)}" autocapitalize="off"></div><div><label for="gPath">檔案路徑</label><input id="gPath" value="${esc(GH.path)}" autocapitalize="off"></div></div>
-  <label for="gToken">Personal Access Token（fine-grained，Contents 讀寫）</label><input id="gToken" type="password" value="${esc(GH.token)}" autocomplete="off" placeholder="github_pat_…">
-  <div class="row" style="margin-top:14px"><button id="gSave" class="grow">儲存設定</button><button id="gSync" class="pri grow">立即同步</button></div>
-  <div class="mute" id="gStat" style="margin-top:8px">${S.syncedAt ? '上次同步：' + esc(S.syncedAt.replace('T', ' ')) : '尚未同步'}</div></div>
+  <label for="gToken">Personal Access Token（fine-grained，Contents 讀寫）</label><input id="gToken" name="password" type="password" value="${esc(GH.token)}" autocomplete="current-password" placeholder="點這裡，可從鑰匙圈自動填入">
+  <div class="switch"><input type="checkbox" id="gAuto" ${GH.auto !== false ? 'checked' : ''}><label for="gAuto" style="margin:0;color:inherit;font-size:14px">自動同步（開啟時下載、修改後自動上傳）</label></div>
+  <div class="row" style="margin-top:14px"><button type="button" id="gSave" class="grow">儲存設定</button><button type="submit" id="gSync" class="pri grow">立即同步</button></div>
+  <div class="mute" id="gStat" style="margin-top:8px">${S.syncedAt ? '上次同步：' + esc(S.syncedAt.replace('T', ' ')) : '尚未同步'}</div></form>
   <div class="card"><h3>備份</h3><div class="row"><button id="bExp" class="grow">匯出 JSON</button><label class="btn grow" style="display:flex;align-items:center;justify-content:center;margin:0;color:var(--ink);font-size:14px">匯入 JSON<input type="file" id="bImp" accept="application/json,.json" hidden></label></div></div>
   <div class="card"><h3>其他</h3><div class="row"><button id="bDemo" class="grow">載入範例資料</button><button id="bWipe" class="danger grow">清除本機資料</button></div>
   <div class="mute" style="margin-top:8px">版本 1.0　資料 ${S.cases.length} 案件／${S.events.length} 排班／${S.sessions.length} 打卡</div></div>`;
@@ -642,25 +647,45 @@ async function ghGet() {
   return { sha: j.sha, data: JSON.parse(txt) };
 }
 const ghErr = s => ({ 401: 'Token 無效或已過期', 403: 'Token 權限不足（需 Contents 讀寫）或觸發速率限制', 404: '找不到 repo，請確認帳號、名稱與 Token 可存取的 repo', 409: '檔案在同步途中被修改，請再按一次同步', 422: '分支不存在或內容格式錯誤' }[s] || 'GitHub 回應錯誤 ' + s);
-async function ghSync() {
-  if (!GH.owner || !GH.repo || !GH.token) { toast('請先填寫 GitHub 設定'); return; }
+let syncing = false, syncAgain = false, autoT;
+const ghReady = () => !!(GH.owner && GH.repo && GH.token);
+const snap = o => JSON.stringify([o.cases, o.events, o.sessions]);
+async function ghSync(quiet) {
+  if (!ghReady()) { if (!quiet) toast('請先填寫 GitHub 設定'); return; }
+  if (syncing) { syncAgain = true; return; }
+  syncing = true;
   const stat = $('#gStat'); const set = m => { if (stat) stat.textContent = m; };
+  const rev0 = rev, before = snap(S);
   try {
-    set('讀取遠端資料…');
+    set('讀取遠端資料…'); $('#syncTxt').textContent = '同步中…';
     const { sha, data } = await ghGet();
-    const merged = data ? Core.merge(S, data) : Core.merge(S, {});
+    const merged = Core.merge(S, data || {});
     const body = { v: 1, app: 'pwlog', savedAt: new Date().toISOString(), cases: merged.cases, events: merged.events, sessions: merged.sessions, deleted: merged.deleted };
-    set('上傳中…');
-    const r = await fetch(ghURL(), { method: 'PUT', headers: ghHead({ Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }), body: JSON.stringify({ message: `sync: ${merged.sessions.length} sessions @ ${Core.localISO(new Date())}`, content: Core.b64enc(JSON.stringify(body, null, 1)), branch: GH.branch, ...(sha ? { sha } : {}) }) });
-    if (!r.ok) throw new Error(ghErr(r.status));
-    Object.assign(S, { cases: merged.cases, events: merged.events, sessions: merged.sessions, deleted: merged.deleted, dirty: false, syncedAt: Core.localISO(new Date()) });
-    save(false); toast('同步完成'); render();
-  } catch (e) { set('同步失敗：' + (e.message || e)); toast('同步失敗：' + (e.message === 'Failed to fetch' ? '無法連線（此頁面環境可能封鎖了網路）' : e.message)); }
+    const changedRemote = !data || snap(data) !== snap(merged) || JSON.stringify(data.deleted || []) !== JSON.stringify(merged.deleted);
+    if (changedRemote) {
+      set('上傳中…');
+      const r = await fetch(ghURL(), { method: 'PUT', headers: ghHead({ Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }), body: JSON.stringify({ message: `sync: ${merged.sessions.length} sessions @ ${Core.localISO(new Date())}`, content: Core.b64enc(JSON.stringify(body, null, 1)), branch: GH.branch, ...(sha ? { sha } : {}) }) });
+      if (!r.ok) throw new Error(ghErr(r.status));
+    }
+    // 同步期間若有新的修改，以較新的本機資料為準
+    const m2 = Core.merge(S, merged);
+    Object.assign(S, { cases: m2.cases, events: m2.events, sessions: m2.sessions, deleted: m2.deleted, dirty: rev !== rev0, syncedAt: Core.localISO(new Date()) });
+    store.set(KEY, S); syncBadge();
+    if (!quiet) toast('同步完成');
+    if (!quiet || snap(S) !== before) render();
+  } catch (e) {
+    const msg = e.message === 'Failed to fetch' ? '無法連線（離線或網路被封鎖）' : (e.message || String(e));
+    set('同步失敗：' + msg); syncBadge(); if (!quiet) toast('同步失敗：' + msg); else $('#syncTxt').textContent = '同步失敗';
+  } finally {
+    syncing = false;
+    if (syncAgain) { syncAgain = false; setTimeout(() => ghSync(true), 500); }
+  }
 }
+function autoSync() { if (!ghReady() || GH.auto === false) return; clearTimeout(autoT); autoT = setTimeout(() => ghSync(true), 2500); }
 function bindSet() {
-  const readGH = () => ({ owner: $('#gOwner').value.trim(), repo: $('#gRepo').value.trim(), branch: $('#gBranch').value.trim() || 'main', path: $('#gPath').value.trim().replace(/^\/+/, '') || 'data/records.json', token: $('#gToken').value.trim() });
+  const readGH = () => ({ owner: $('#gOwner').value.trim(), repo: $('#gRepo').value.trim(), branch: $('#gBranch').value.trim() || 'main', path: $('#gPath').value.trim().replace(/^\/+/, '') || 'data/records.json', token: $('#gToken').value.trim(), auto: $('#gAuto').checked });
   $('#gSave').onclick = () => { GH = readGH(); store.set(GHKEY, GH); toast('設定已儲存'); };
-  $('#gSync').onclick = () => { GH = readGH(); store.set(GHKEY, GH); ghSync(); };
+  $('#ghForm').onsubmit = e => { e.preventDefault(); GH = readGH(); store.set(GHKEY, GH); ghSync(); };
   $('#bExp').onclick = () => { const t = JSON.stringify({ v: 1, cases: S.cases, events: S.events, sessions: S.sessions, deleted: S.deleted }, null, 1); download(`接案紀錄備份_${Core.dateStr(new Date())}.json`, t, 'application/json'); };
   $('#bImp').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -697,6 +722,12 @@ function go(v, after) { view = VIEWS[v] ? v : 'clock'; if (location.hash.slice(1
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => go(b.dataset.v));
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS[h] && h !== view) go(h); });
 go(location.hash.slice(1) || (S.running ? 'clock' : S.cases.length ? 'clock' : 'cases'));
+// 資料保存：要求瀏覽器不要自動清除；開啟時自動從 GitHub 取回；切到背景時把未同步的修改送出
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+(() => { try { localStorage.setItem('pwlog.t', '1'); localStorage.removeItem('pwlog.t'); } catch (e) { setTimeout(() => toast('此瀏覽模式無法保存資料（可能是無痕模式），請改用一般模式'), 800); } })();
+if (ghReady() && GH.auto !== false) ghSync(true);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && S.dirty && ghReady() && GH.auto !== false) { clearTimeout(autoT); ghSync(true); } else if (document.visibilityState === 'visible' && ghReady() && GH.auto !== false) ghSync(true); });
+window.addEventListener('online', () => { if (S.dirty) autoSync(); });
 }
 }
 </script>
